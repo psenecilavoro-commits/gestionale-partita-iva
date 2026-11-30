@@ -10,7 +10,7 @@ from decimal import Decimal as D, ROUND_HALF_UP
 import streamlit as st
 
 from costi_tabella import _proietta
-from fatturato import CENT, euro, importo_valido, leggi_fatturato
+from fatturato import CENT, euro, importo_valido, leggi_fatturato, riepilogo
 from imposte_enasarco import calcola_confronto
 from mandanti import elenco_mandanti
 from registri import anno_aperto, leggi_tutti
@@ -284,6 +284,7 @@ def valori_conto_2026(client, anno: dict) -> dict[str, D]:
         p=p,
     )
     valori["_mesi_proiezione"] = p["forfettario_mesi_proiezione"]
+    _, _, valori["_stima_fatturato"] = riepilogo(mandanti, ricavi)
     return valori
 
 
@@ -300,7 +301,7 @@ def mostra_conto_economico(client, anno: dict) -> None:
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Fatturato registrato", _fmt(valori["fatturato_registrato"]))
-    c2.metric("Stima a fine anno", _fmt(valori["proiezione_12_mesi"]))
+    c2.metric("Stima a fine anno", _fmt(valori["_stima_fatturato"]) if valori["_stima_fatturato"] is not None else "—")
     c3.metric("Reddito forfettario · coefficiente 62%", _fmt(valori["redditivita"]))
     c4.metric("Enasarco stimato", _fmt(valori["enasarco"]))
     i1, i2, i3 = st.columns(3)

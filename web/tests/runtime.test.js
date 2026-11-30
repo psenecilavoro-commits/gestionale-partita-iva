@@ -37,6 +37,19 @@ test('browser Python runtime renders both regimes with original formulas',async(
     }
     assert.deepEqual([...project(result.sidebar),...project(result.tree)],expected,`${year} ${page}: CPython/Pyodide fiscal parity`);
   }
+  // Different completion counts per principal must use the same forecast in both screens.
+  const uneven=structuredClone(tables);
+  const fiscal=uneven.fiscal_years.find(y=>Number(y.fiscal_year)===2026);
+  const principals=[...new Set(uneven.monthly_revenues.filter(r=>r.fiscal_year_id===fiscal.id).map(r=>r.principal_id))];
+  uneven.monthly_revenues=uneven.monthly_revenues.filter(r=>r.fiscal_year_id!==fiscal.id||r.principal_id!==principals[0]||Number(r.month)<=3);
+  const forecasts=[];
+  for(const page of ['Fatturato','Conto economico']){
+    py.runPython('react_bridge.clear_session()');
+    py.globals.set('request',JSON.stringify({tables:uneven,user:{id:'demo-owner',email:'demo@example.invalid'},inputs:{anno_fiscale_selezionato:2026,schede_principali:page}}));
+    const result=JSON.parse(py.runPython('react_bridge.render(json.loads(request))'));
+    forecasts.push(project(result.tree).find(n=>n.kind==='metric'&&n.label==='Stima a fine anno')?.value);
+  }
+  assert.ok(forecasts[0]);assert.equal(forecasts[1],forecasts[0]);
   assert.equal(py.runPython("from decimal import Decimal as D\nfrom accantonamenti_confronto import ripartisci_residuo\nstr(ripartisci_residuo(D('11000'),D('4800'),8)['quota_mensile'])"),'1550');
 });
 test('local document readers preserve original amounts and reject unsafe XML and PDF page limits',async()=>{
