@@ -130,7 +130,7 @@ function Nodes({nodes=[],values,onChange,onClick,onUpload,busy,editTable}){
       case 'write':case 'code':el=<p style={{whiteSpace:'pre-wrap'}}>{n.label}</p>;break;
       case 'info':case 'warning':case 'error':case 'success':el=<p role={n.kind==='error'?'alert':undefined} className={`notice ${n.kind}`}>{n.label}</p>;break;
       case 'table':el=<Table records={n.records} editTable={editTable}/>;break;
-      case 'metric':el=<div className="metric"><small>{n.label}</small><strong>{String(n.value)}</strong></div>;break;
+      case 'metric':el=<div className={`metric${values.schede_principali==='Conto economico'&&['Fatturato registrato','Stima a fine anno','Costi economici annui','Costi netti stimati','Netto medio / 12 · regime INPS -35%','Netto / 12 senza costi · regime INPS -35%','Netto teorico / 12','Netto teorico senza costi / 12'].includes(n.label)?' economic-emphasis':''}`}><small>{n.label}</small><strong>{String(n.value)}</strong></div>;break;
       case 'divider':el=<hr/>;break;
       case 'button':el=<button disabled={busy||n.disabled||OFFLINE} onClick={()=>onClick(n.key)}>{n.label}</button>;break;
       case 'text_input':case 'number_input':case 'date_input':el=<label>{n.label}<input disabled={busy||n.disabled||OFFLINE} type={n.kind==='date_input'?'date':n.kind==='number_input'?'number':n.type==='password'?'password':'text'} value={value??''} min={n.min_value} max={n.max_value} step={n.step} placeholder={n.placeholder} onChange={e=>change(n.kind==='number_input'?Number(e.target.value):e.target.value)}/></label>;break;
