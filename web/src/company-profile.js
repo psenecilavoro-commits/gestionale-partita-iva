@@ -2,7 +2,7 @@ export const GROUPS = [
  {title:'Anagrafica',fields:[['name','Denominazione'],['address','Indirizzo'],['vat','Partita IVA'],['taxCode','Codice fiscale']]},
  {title:'Fatturazione e contatti',fields:[['sdi','Codice destinatario SDI'],['pec','PEC'],['email','Email'],['phone','Telefono']]},
  {title:'Coordinate bancarie',option:'bank',fields:[['holder','Intestatari del conto'],['bank','Banca'],['iban','IBAN'],['bic','BIC / SWIFT']]},
- {title:'Attività e previdenza',option:'extra',fields:[['ateco','Codice ATECO'],['inps','Posizione INPS'],['enasarco','Matricola Enasarco']]},
+ {title:'Attività e previdenza',option:'extra',fields:[['ateco','Codice ATECO primario'],['atecoSecondary','Codice ATECO secondario'],['inps','Posizione INPS'],['enasarco','Matricola Enasarco']]},
 ];
 export function normalizeProfile(raw={}) {
  const result={};
