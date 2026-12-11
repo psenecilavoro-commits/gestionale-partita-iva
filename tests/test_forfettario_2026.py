@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from decimal import Decimal as D
 
 from forfettario_2026 import calcola_modello_2026
@@ -37,7 +38,23 @@ class TestForfettario2026(unittest.TestCase):
         self.assertEqual(actual, expected)
         self.assertEqual(actual["fatturato_stimato"], D("97279.95"))
 
-    def test_riproduce_il_foglio_2026(self):
+    def test_conto_e_accantonamenti_condividono_consuntivo_senza_vecchio_parametro(self):
+        from forfettario_2026 import valori_conto_2026
+        from accantonamenti_confronto import _obiettivo_2026
+        p = {k: v for k, v in self.p.items() if k != "forfettario_mesi_proiezione"}
+        revenues = [dict(principal_id="p", month=m, amount="0" if m<12 else "97279.95") for m in range(1,13)]
+        with patch('forfettario_2026._valori_parametri', return_value=p), \
+             patch('forfettario_2026.leggi_fatturato', return_value=revenues), \
+             patch('forfettario_2026.elenco_mandanti', return_value=[dict(id="p",name="Mandante",enasarco_relationship="plurimandatario")]), \
+             patch('forfettario_2026.costi_forfettario', return_value=([], D("13000"))):
+            conto = valori_conto_2026(None, {"id":"2026"})
+            target, _ = _obiettivo_2026(None, {"id":"2026"})
+        self.assertEqual(conto["fatturato_stimato"], D("97279.95"))
+        self.assertEqual(conto["redditivita"], D("97279.95") * D(".62"))
+        self.assertEqual(target, conto["inps_totale"] + conto["imposta_sostitutiva"])
+        self.assertEqual(conto["netto"] + conto["costi_annui"] + conto["enasarco"] + target, D("97279.95"))
+
+    def test_calcolo_consuntivo_senza_proiezione_su_mesi_incompleti(self):
         r = calcola_modello_2026(
             fatturato_registrato=D("78816.98"),
             mesi_compilati=8,
@@ -46,15 +63,15 @@ class TestForfettario2026(unittest.TestCase):
             p=self.p,
         )
         self.assertEqual(r["proiezione_12_mesi"], D("118225.4700"))
-        self.assertEqual(r["fatturato_stimato"], D("108373.3475"))
-        self.assertEqual(r["redditivita"], D("67191.475450"))
-        self.assertEqual(r["inps_eccedente"], D("11953.9470966600"))
-        self.assertEqual(r["inps_eccedente_agevolato"], D("7770.065612829000"))
-        self.assertEqual(r["inps_totale"], D("10801.825612829000"))
-        self.assertEqual(r["inps_senza_riduzione_eccedente"], D("14985.7070966600"))
-        self.assertEqual(r["imposta_sostitutiva"], D("9623.95731750"))
-        self.assertEqual(r["netto"], D("69724.271739671000"))
-        self.assertEqual(r["netto_senza_riduzione_eccedente"], D("65540.3902558400"))
+        self.assertEqual(r["fatturato_stimato"], D("78816.98"))
+        self.assertEqual(r["redditivita"], D("48866.5276"))
+        self.assertEqual(r["inps_eccedente"], D("7358.32510848"))
+        self.assertEqual(r["inps_eccedente_agevolato"], D("4782.9113205120"))
+        self.assertEqual(r["inps_totale"], D("7814.6713205120"))
+        self.assertEqual(r["inps_senza_riduzione_eccedente"], D("10390.08510848"))
+        self.assertEqual(r["imposta_sostitutiva"], D("6875.215140"))
+        self.assertEqual(r["netto"], D("45903.8007094880"))
+        self.assertEqual(r["netto_senza_riduzione_eccedente"], D("43328.38692152"))
 
 
 if __name__ == "__main__":

@@ -20,7 +20,6 @@ PARAMETRI = (
     "forfettario_aliquota_sostitutiva",
     "forfettario_limite_ragguagliato",
     "forfettario_limite_uscita_immediata",
-    "forfettario_mesi_proiezione",
     "forfettario_contributi_ap",
     "forfettario_riduzione_inps",
     "inps_fisso_foglio",
@@ -61,14 +60,9 @@ def calcola_modello_2026(*, fatturato_registrato: D, mesi_compilati: int,
     if any(not x.is_finite() or x < 0 for x in richiesti):
         raise ValueError("Importi o parametri non validi.")
 
-    mesi_proiezione = p["forfettario_mesi_proiezione"]
-    if mesi_proiezione <= 0 or mesi_proiezione > 12 or mesi_proiezione != int(mesi_proiezione):
-        raise ValueError("Numero di mesi della proiezione non valido.")
-
     proiezione_12 = fatturato_registrato / D(mesi_compilati) * D("12")
-    # Once all calendar months are recorded (including explicit zero), use actual turnover.
-    fatturato_stimato = (fatturato_registrato if mesi_compilati == 12
-                         else fatturato_registrato / D(mesi_compilati) * mesi_proiezione)
+    # The 2026 accounts now use actual registered turnover in every fiscal path.
+    fatturato_stimato = fatturato_registrato
     redditivita = fatturato_stimato * p["forfettario_coeff_redditivita"]
 
     minimale = p["inps_minimale_foglio"]
@@ -279,7 +273,6 @@ def valori_conto_2026(client, anno: dict) -> dict[str, D]:
         enasarco=enasarco,
         p=p,
     )
-    valori["_mesi_proiezione"] = p["forfettario_mesi_proiezione"]
     _, _, valori["_stima_fatturato"] = riepilogo(mandanti, ricavi)
     return valori
 
@@ -331,7 +324,6 @@ def mostra_imposte(client, anno: dict) -> None:
         ("forfettario_aliquota_sostitutiva", "Imposta sostitutiva", "%"),
         ("forfettario_limite_ragguagliato", "Limite 85.000 € ragguagliato usato nel file", "€"),
         ("forfettario_limite_uscita_immediata", "Limite uscita immediata", "€"),
-        ("forfettario_mesi_proiezione", "Mesi usati nella proiezione del file", "mesi"),
         ("inps_fisso_foglio", "INPS fisso del file", "€"),
         ("inps_minimale_foglio", "Minimale INPS del file", "€"),
         ("inps_aliquota_prima_foglio", "Aliquota INPS prima fascia", "%"),

@@ -389,7 +389,7 @@
     {
       "kind": "metric",
       "label": "Fabbisogno fiscale annuo stimato",
-      "value": "9.071,16 €"
+      "value": "6.483,82 €"
     },
     {
       "kind": "metric",
@@ -399,12 +399,12 @@
     {
       "kind": "metric",
       "label": "Residuo da accantonare",
-      "value": "4.271,16 €"
+      "value": "1.683,82 €"
     },
     {
       "kind": "metric",
       "label": "Quota indicativa per ciascuno dei 4 mesi restanti",
-      "value": "1.067,79 €"
+      "value": "420,96 €"
     }
   ],
   "2026:Conto economico": [
@@ -421,7 +421,7 @@
     {
       "kind": "metric",
       "label": "Reddito forfettario · coefficiente 62%",
-      "value": "30.690,00 €"
+      "value": "22.320,00 €"
     },
     {
       "kind": "metric",
@@ -431,17 +431,17 @@
     {
       "kind": "metric",
       "label": "INPS eccedente prima della riduzione",
-      "value": "2.908,71 €"
+      "value": "859,74 €"
     },
     {
       "kind": "metric",
       "label": "INPS eccedente con riduzione 35%",
-      "value": "1.890,66 €"
+      "value": "558,83 €"
     },
     {
       "kind": "metric",
       "label": "INPS totale stimato · riduzione 35% attiva",
-      "value": "4.922,42 €"
+      "value": "3.590,59 €"
     },
     {
       "kind": "metric",
@@ -451,22 +451,22 @@
     {
       "kind": "metric",
       "label": "Imposta forfettaria",
-      "value": "4.148,74 €"
+      "value": "2.893,24 €"
     },
     {
       "kind": "metric",
       "label": "Netto annuo stimato · regime INPS -35%",
-      "value": "29.836,38 €"
+      "value": "18.923,72 €"
     },
     {
       "kind": "metric",
       "label": "Netto medio / 12 · regime INPS -35%",
-      "value": "2.486,37 €"
+      "value": "1.576,98 €"
     },
     {
       "kind": "metric",
       "label": "Netto / 12 senza costi · regime INPS -35%",
-      "value": "3.153,18 €"
+      "value": "2.243,80 €"
     }
   ],
   "2026:Imposte": [
@@ -488,10 +488,6 @@
         {
           "Parametro": "Limite uscita immediata",
           "Valore importato": "100.000,00 €"
-        },
-        {
-          "Parametro": "Mesi usati nella proiezione del file",
-          "Valore importato": "11"
         },
         {
           "Parametro": "INPS fisso del file",
