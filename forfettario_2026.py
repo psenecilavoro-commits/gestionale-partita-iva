@@ -66,7 +66,9 @@ def calcola_modello_2026(*, fatturato_registrato: D, mesi_compilati: int,
         raise ValueError("Numero di mesi della proiezione non valido.")
 
     proiezione_12 = fatturato_registrato / D(mesi_compilati) * D("12")
-    fatturato_stimato = fatturato_registrato / D(mesi_compilati) * mesi_proiezione
+    # Once all calendar months are recorded (including explicit zero), use actual turnover.
+    fatturato_stimato = (fatturato_registrato if mesi_compilati == 12
+                         else fatturato_registrato / D(mesi_compilati) * mesi_proiezione)
     redditivita = fatturato_stimato * p["forfettario_coeff_redditivita"]
 
     minimale = p["inps_minimale_foglio"]
@@ -174,19 +176,13 @@ def mostra_soglie_fatturato(client, anno: dict) -> None:
         if p is None or not ricavi:
             return
         totale = sum((D(str(r["amount"])) for r in ricavi), D("0"))
-        mesi = _mesi_compilati(ricavi)
-        proiezione = totale / D(mesi) * p["forfettario_mesi_proiezione"]
     except Exception:
         return
 
     st.markdown("#### Controllo regime forfettario 2026")
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2 = st.columns(2)
     c1.metric("Fatturato registrato", _fmt(totale))
     c2.metric(
-        f"Proiezione file · {int(p['forfettario_mesi_proiezione'])} mesi",
-        _fmt(proiezione),
-    )
-    c3.metric(
         "Margine sul limite 100.000 €",
         _fmt(p["forfettario_limite_uscita_immediata"] - totale),
     )

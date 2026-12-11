@@ -94,11 +94,6 @@
     },
     {
       "kind": "metric",
-      "label": "Proiezione file · 11 mesi",
-      "value": "49.500,00 €"
-    },
-    {
-      "kind": "metric",
       "label": "Margine sul limite 100.000 €",
       "value": "64.000,00 €"
     },

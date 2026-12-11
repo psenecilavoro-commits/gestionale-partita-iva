@@ -29,6 +29,14 @@ class TestForfettario2026(unittest.TestCase):
         self.assertEqual(regime_fiscale(2026), "forfettario")
         self.assertEqual(regime_fiscale(2027), "ordinario")
 
+    def test_anno_completo_usa_fatturato_effettivo_anche_con_parametro_11(self):
+        kwargs = dict(fatturato_registrato=D("97279.95"), mesi_compilati=12,
+                      costi_annui=D("13000"), enasarco=D("5000"))
+        actual = calcola_modello_2026(**kwargs, p=self.p)
+        expected = calcola_modello_2026(**kwargs, p={**self.p, "forfettario_mesi_proiezione": D("12")})
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual["fatturato_stimato"], D("97279.95"))
+
     def test_riproduce_il_foglio_2026(self):
         r = calcola_modello_2026(
             fatturato_registrato=D("78816.98"),
