@@ -1,0 +1,101 @@
+/* Presentation only. Lavoro shapes with the original colors inherited from grey-theme.css.
+   Reference: lavoro-preview/interfaccia.css, style.css, WorkSidebar, AnalysisPanel. */
+@font-face{font-family:Inter;src:url('/fonts/inter.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{font-family:Inter,Arial,sans-serif;--work-shadow:0 2px 5px rgb(39 54 64 / 4%),0 12px 32px -8px rgb(39 54 64 / 14%)}
+body,.shell,button,input,select,textarea,table,dialog{font-family:Inter,Arial,sans-serif}
+
+.sidebar{scrollbar-width:thin}
+.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-thumb{border-radius:8px}.sidebar::-webkit-scrollbar-track{background:transparent}
+
+.brand-icon{border-radius:12px;box-shadow:none}
+.nav-label{display:flex;align-items:center;gap:12px;letter-spacing:1.35px}.nav-label::after{content:'';height:1px;flex:1}
+.sidebar h3{display:flex;align-items:center;gap:12px}.sidebar h3::after{content:'';height:1px;flex:1}
+.sidebar nav{gap:3px}.sidebar nav button{position:relative;background:transparent;border-color:transparent;border-radius:10px;box-shadow:none;padding-block:10px;transition:background-color .16s ease,color .16s ease}
+.sidebar nav button svg{width:20px;height:20px;transition:color .16s ease}
+.sidebar nav button:hover:not(:disabled){box-shadow:none}
+.sidebar nav button.active,.sidebar nav button[aria-current='page']{box-shadow:none;background:#cbd4d8}
+
+.sidebar nav button[aria-current='page']::before{content:'';position:absolute;left:0;top:20%;bottom:20%;width:3px;border-radius:4px}
+
+.card,.login{border-radius:20px;box-shadow:var(--work-shadow)}
+.metric{position:relative;border-radius:13px;padding:20px 52px 20px 20px;min-width:0;overflow-wrap:anywhere;box-shadow:none}
+.metric small{font-size:14px;line-height:1.45}
+.metric strong{font-size:clamp(28px,2.1vw,36px);line-height:1.15;font-weight:650;letter-spacing:-.03em;margin-top:12px;font-variant-numeric:tabular-nums}
+.metric-icon{position:absolute;right:13px;top:50%;transform:translateY(-50%);opacity:.43;pointer-events:none}
+main[data-page='Conto economico'] .metric.economic-emphasis{padding:18px 50px 18px 18px}
+/* Preserve monthly table density and distinct read-only/total cells. */
+.table-scroll{border-radius:12px;scrollbar-width:thin}
+.table-scroll table{font-variant-numeric:tabular-nums}
+th,.revenue-sheet th,.revenue-sheet th:first-child,.auto-sheet th{font-weight:700;letter-spacing:.025em}
+
+.cost-sheet tbody tr:nth-child(even) td:not(.cost-readonly){background:inherit}
+
+
+.auto-sheet .summary-row td,.auto-sheet .summary-row td:first-child,.auto-sheet .summary-row td:last-child{font-weight:650}
+
+.table-scroll tr.ledger-total td{font-weight:700}
+
+.revenue-sheet .cell-edit:hover:not(:disabled){box-shadow:none}
+.status-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:11px;line-height:1.4;font-weight:700;white-space:nowrap}
+
+button,.download-link{border-radius:9px;box-shadow:0 1px 3px #2736400a;transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .09s ease}
+button:hover:not(:disabled),.download-link:hover{box-shadow:0 2px 5px #27364016}
+button:enabled:active,.download-link:active{transform:translateY(1px) scale(.98);box-shadow:inset 0 1px 3px #27364022}
+button.primary,.dialog-actions .primary,.login button,.operational-action{border-radius:7px}
+
+.action-icon{display:inline-block;vertical-align:-3px;margin-right:6px;flex:none}
+.company-toolbar .action-icon{margin-right:0}
+.cell-edit:enabled:active,.sidebar nav button:enabled:active{transform:none}
+.icon-button{background:transparent;box-shadow:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #8d9fa9;outline-offset:2px}
+input,select,textarea{font-variant-numeric:tabular-nums}
+
+.form,details{border-radius:12px}
+
+
+
+.modal-backdrop{backdrop-filter:blur(3px)}
+.amount-dialog{border-radius:20px;box-shadow:0 20px 70px #27364038,0 4px 14px #27364014;padding:0;overflow:auto;max-height:calc(100dvh - 40px)}
+.amount-dialog>form{padding:0 24px}.amount-dialog h2{padding:21px 24px;margin:0 -24px 20px;border-bottom:1px solid var(--line);font-size:18px}
+
+.amount-dialog .dialog-actions{padding:16px 24px;margin:24px -24px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.modal-backdrop.is-closing{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .modal-backdrop{animation:work-veil .18s ease-out}.modal-backdrop .amount-dialog{animation:work-enter .18s ease-out}
+ .modal-backdrop.is-closing{animation:work-fade .13s ease-in forwards}.modal-backdrop.is-closing .amount-dialog{animation:work-exit .13s ease-in forwards}
+ .table-scroll tbody tr{transition:background-color .14s ease}
+}
+@keyframes work-enter{from{opacity:0;transform:translateY(7px) scale(.985)}}
+@keyframes work-exit{to{opacity:0;transform:translateY(5px) scale(.985)}}
+@keyframes work-veil{from{opacity:0}}@keyframes work-fade{to{opacity:0}}
+@media(max-width:1100px){.metric{padding:20px 48px 20px 18px}.metric strong{font-size:clamp(27px,2.6vw,34px)}}
+@media(max-width:850px){.card{border-radius:20px}.metric strong{font-size:30px}.company-grid{min-width:0}}
+@media(max-width:650px){.amount-dialog>form{padding:0 18px}.amount-dialog h2{margin-inline:-18px;padding-inline:18px}.amount-dialog .dialog-actions{margin-inline:-18px;padding-inline:18px}.metric small{font-size:13px}.metric strong{font-size:29px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Keep figures on one line even when four indicators share a compact desktop row. */
+.metric{container-type:inline-size}.metric strong{font-size:clamp(22px,15cqi,36px);white-space:nowrap}
+.principal-toolbar>button{border-radius:7px}
+.subtab-nav>button{box-shadow:none}
+@media(max-width:650px){.auto-sheet{overflow-x:auto;border-radius:12px}.auto-sheet table{min-width:610px;table-layout:auto}.auto-sheet th,.auto-sheet td{white-space:nowrap;overflow-wrap:normal;padding:10px 12px}.auto-sheet th:first-child,.auto-sheet td:first-child{width:auto}}
+
+/* Additional interactive states use the original navigation and dialog tones. */
+.sidebar,.table-scroll{scrollbar-color:#a0b0b8 transparent}
+.sidebar::-webkit-scrollbar-thumb{background:#a0b0b8}
+.nav-label::after,.sidebar h3::after{background:#c1ccd1}
+.sidebar nav button[aria-current='page']::before{background:#82949e}
+.sidebar nav button:hover:not(:disabled):not(.active){background:#d7dfe2}
+.metric-icon{color:#536c7a}
+.table-scroll tbody tr:nth-child(even),.revenue-sheet tbody tr:nth-child(even) td:first-child{background:#f7f9f9}
+.table-scroll tbody tr:is(:hover,:focus-within),.table-scroll tbody tr:is(:hover,:focus-within) td:not(.cost-readonly):not(.auto-readonly){background:#f0f4f5}
+.table-scroll tr.ledger-total td{background:#e3e9ec!important}
+.table-scroll tr.ledger-total:hover td{background:#dce4e8!important}
+.auto-sheet .summary-row td{background:#f2f5f6!important}
+.status-success{background:#e3eee2;color:#4f6a4e}
+.status-danger,button.danger-action{background:#f3e4e3;color:#865954}
+.status-warning{background:#f4eedb;color:#7b6946}
+button.danger-action:hover:not(:disabled),.principal-action .icon-button:hover:not(:disabled){background:#eee3e3;color:#8d4f4f}
+button.primary,.operational-action,.principal-toolbar>button{background:#7d949f;color:#fff;border-color:#748d9a}
+button.primary:hover:not(:disabled),.operational-action:hover:not(:disabled),.principal-toolbar>button:hover:not(:disabled){background:#687f8d;color:#fff}
+.subtab-nav>button[aria-pressed='true']{background:#cbd4d8;color:#2f424c;border-color:#879ba3}
+.amount-dialog h2{background:#e3e8eb}
+.amount-dialog .dialog-actions{background:#f4f7f8}

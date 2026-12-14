@@ -1,3 +1,4 @@
+import {ActionIcon} from './WorkPresentation.jsx';
 import React,{useState,useRef} from 'react';
 import {prepareDocument} from './documents.js';
 import {parseInvoiceXML,parseInvoiceText,planInvoice,suggestCategory,cents,money,todayISO} from './invoice-import.js';
@@ -65,13 +66,13 @@ export default function InvoiceImport({tables={},inspect,onSave,onReceive,onRefr
    {direction==='ricevuta'?<><label>Come registrare l’acquisto<select value={purchaseKind} disabled={busy} onChange={e=>{setPurchaseKind(e.target.value);setConfirmed(false);}}><option value="expense">Spesa ordinaria</option><option value="asset">Bene da ammortizzare</option></select></label>{purchaseKind==='asset'?<><div className="invoice-grid"><label>Descrizione del bene<input maxLength={200} value={assetDescription} disabled={busy} onChange={e=>{setAssetDescription(e.target.value);setConfirmed(false);}}/></label><label>Data acquisto del bene<input type="date" max={todayISO()} value={assetPurchaseDate} disabled={busy} onChange={e=>{setAssetPurchaseDate(e.target.value);setConfirmed(false);}}/></label><label>Coefficiente di ammortamento (%)<input inputMode="decimal" placeholder="Da confermare, es. 20" value={assetRate} disabled={busy} onChange={e=>{setAssetRate(e.target.value);setConfirmed(false);}}/></label><label>Categoria IVA del bene<select value={assetVatCategory} disabled={busy} onChange={e=>{setAssetVatCategory(e.target.value);setConfirmed(false);}}><option value="altro">Altra IVA</option><option value="auto">Auto</option></select></label></div><p className="caption">Scegli questa opzione solo se l’intera fattura riguarda un unico bene. Il coefficiente va confermato; sotto la soglia del modello non serve. Per fatture con beni e spese diverse usa i moduli completi.</p></>:<label>Categoria della spesa<select value={categoryId} disabled={busy} onChange={e=>category(e.target.value)}><option value="">Seleziona la categoria</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}<div className="invoice-grid"><label>Data di ricezione<input type="date" max={todayISO()} value={receivedDate} disabled={busy} onChange={e=>{setReceivedDate(e.target.value);setConfirmed(false);}}/></label><label>Data di registrazione IVA<input type="date" max={todayISO()} value={registeredDate} disabled={busy} onChange={e=>{setRegisteredDate(e.target.value);setConfirmed(false);}}/></label></div><label>IVA effettivamente detraibile verificata (€)<input inputMode="decimal" value={deductibleVat} disabled={busy} onChange={e=>{setDeductibleVat(e.target.value);setConfirmed(false);}}/></label><p className="caption">La categoria propone la percentuale già configurata. Verifica che sia applicabile a tutte le voci della fattura. Nel 2026 non viene registrata IVA detraibile. L’IVA è attribuita al mese di registrazione, senza anticipazione automatica.</p></>:<label>Mandante<select value={principalId} disabled={busy} onChange={e=>{setPrincipalId(e.target.value);setConfirmed(false);}}><option value="">Seleziona la mandante</option>{(tables.principals||[]).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
    {invoice.lines.length>0&&<details><summary>Voci del documento</summary><ul>{invoice.lines.map((l,i)=><li key={i}>{l.description} · {l.amount} € · IVA {l.rate}% {l.nature}</li>)}</ul></details>}
    <h3>Riepilogo IVA</h3>{invoice.groups.map((group,index)=><div className="invoice-grid invoice-vat-row" key={index}>{[['base','Imponibile / escluso (€)'],['vat','IVA (€)'],['rate','Aliquota (%)'],['nature','Natura (se senza IVA)']].map(([key,label])=><label key={key}>{label}<input value={group[key]} disabled={busy} onChange={e=>edit('groups',invoice.groups.map((g,i)=>i===index?{...g,[key]:e.target.value}:g))}/></label>)}</div>)}
-   <button type="button" disabled={busy||invoice.groups.length>=30} onClick={()=>edit('groups',[...invoice.groups,{base:'',vat:'',rate:'22',nature:'',payability:'I'}])}>Aggiungi voce al riepilogo IVA</button>
+   <button type="button" disabled={busy||invoice.groups.length>=30} onClick={()=>edit('groups',[...invoice.groups,{base:'',vat:'',rate:'22',nature:'',payability:'I'}])}><ActionIcon label="Aggiungi voce al riepilogo IVA"/>Aggiungi voce al riepilogo IVA</button>
    <label>Totale documento prima delle trattenute (€)<input inputMode="decimal" value={invoice.total} disabled={busy} onChange={e=>edit('total',e.target.value)}/></label>
    <h3>Destinazioni</h3>{problem?<p className="notice warning">{problem}</p>:<><ul>{plan.destinations.map(d=><li key={d}>{d}</li>)}</ul>{plan.assumedPayment&&<p className="notice info">Data di pagamento / incasso assunta uguale all’emissione: {invoice.invoiceDate}.</p>}{direction==='ricevuta'&&Number(date.slice(0,4))!==2026&&<p className="caption">Le stime annuali restano separate dalle spese effettive. Se le voci hanno trattamenti diversi, il prospetto fiscale può richiedere una verifica prima di mostrare il risultato.</p>}</>}
    <label className="check"><input type="checkbox" checked={confirmed} disabled={busy||!plan} onChange={e=>setConfirmed(e.target.checked)}/>Confermo dati, date, trattamento IVA e che questi importi non siano già compresi nelle registrazioni manuali.</label>
-   <div className="dialog-actions"><button type="button" disabled={busy} onClick={reset}>Annulla</button><button type="submit" className="primary" disabled={busy||!plan||!confirmed}>Conferma importazione</button></div>
+   <div className="dialog-actions"><button type="button" disabled={busy} onClick={reset}>Annulla</button><button type="submit" className="primary" disabled={busy||!plan||!confirmed}><ActionIcon label="Conferma importazione"/>Conferma importazione</button></div>
   </form>}
-  <button type="button" disabled={busy} onClick={onRefresh}>Aggiorna dati</button>
+  <button type="button" disabled={busy} onClick={onRefresh}><ActionIcon label="Aggiorna dati"/>Aggiorna dati</button>
   <h3>Fatture in attesa di incasso</h3>
   {pendingInvoices.length===0?<p className="caption">Nessuna fattura in attesa.</p>:
    <div className="table-scroll"><table>
@@ -79,7 +80,7 @@ export default function InvoiceImport({tables={},inspect,onSave,onReceive,onRefr
     <tbody>{pendingInvoices.map(row=><tr key={row.id}>
      <td>{row.invoice_number}</td><td>{row.subject}</td><td>{row.invoice_date.split('-').reverse().join('/')}</td>
      <td>{new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(Number(row.total))}</td>
-     <td><button type="button" disabled={busy} onClick={()=>{setReceiving(row);setReceiptDate(todayISO());setError('');}}>Incassata</button></td>
+     <td><button className="operational-action" type="button" disabled={busy} onClick={()=>{setReceiving(row);setReceiptDate(todayISO());setError('');}}><ActionIcon label="Incassata"/>Incassata</button></td>
     </tr>)}</tbody>
    </table></div>}
   {receiving&&<form className="form" onSubmit={receive}>
@@ -87,7 +88,7 @@ export default function InvoiceImport({tables={},inspect,onSave,onReceive,onRefr
    <label>Data di incasso<input type="date" required min={receiving.invoice_date} max={todayISO()} value={receiptDate} disabled={busy} onChange={e=>setReceiptDate(e.target.value)}/></label>
    <div className="dialog-actions">
     <button type="button" disabled={busy} onClick={()=>setReceiving(null)}>Annulla</button>
-    <button type="submit" className="primary" disabled={busy||!receiptDate}>Registra incasso</button>
+    <button type="submit" className="primary" disabled={busy||!receiptDate}><ActionIcon label="Registra incasso"/>Registra incasso</button>
    </div>
   </form>}
  </section>;

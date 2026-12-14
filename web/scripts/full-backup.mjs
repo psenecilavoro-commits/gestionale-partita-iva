@@ -6,7 +6,7 @@ const revision=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
 const zip=new JSZip();
 const paths=execFileSync('git',['ls-files','-z'],{cwd:'..',encoding:'utf8'}).split('\0').filter(Boolean);
 for(const name of paths){
- if(!(/^[^/]+\.py$/.test(name)||/^requirements[^/]*\.txt$/.test(name)||/^web\/(src|engine|scripts)\//.test(name)||/^web\/(package\.json|pnpm-lock\.yaml|vite\.config\.js|index\.html)$/.test(name)||/^web\/public\/(schema\.json|engine\.json\.gz|demo\.json|_headers|_redirects)$/.test(name)||/^web\/public\/backup-support\//.test(name)||name==='migration/build_engine.py'))continue;
+ if(!(/^[^/]+\.py$/.test(name)||/^requirements[^/]*\.txt$/.test(name)||/^web\/(src|engine|scripts)\//.test(name)||/^web\/(package\.json|pnpm-lock\.yaml|vite\.config\.js|index\.html)$/.test(name)||/^web\/public\/(schema\.json|engine\.json\.gz|demo\.json|_headers|_redirects)$/.test(name)||/^web\/public\/backup-support\//.test(name)||/^web\/public\/fonts\//.test(name)||name==='migration/build_engine.py'))continue;
  if(/(^|\/)(\.env(?:\.|$)|secrets\.toml$|\.git\/|node_modules\/|\.venv\/)/i.test(name)||/\.(png|jpg|xlsx|csv|pdf)$/i.test(name))continue;
  zip.file('sorgenti/'+name,await readFile('../'+name));
 }
