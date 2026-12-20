@@ -1,13 +1,19 @@
 GESTIONALE PARTITA IVA - BACKUP COMPLETO
 
-1. Estrai TUTTO lo ZIP in una cartella sul tuo PC (non aprire l'app dentro lo ZIP).
-2. Fai doppio clic su Avvia-offline.cmd. Si apre il browser con il gestionale.
-3. Lascia aperta la finestra di avvio. Chiudila per terminare la consultazione.
-Windows e un browser moderno sono sufficienti. Non serve Internet, Python o Node.
-La copia e' in SOLA CONSULTAZIONE. Nessun salvataggio o sincronizzazione online.
-Il programma usa solo l'indirizzo locale 127.0.0.1 e blocca connessioni esterne.
-Se Windows blocca l'esecuzione dello script, conserva comunque l'archivio e chiedi
-assistenza: e' possibile servire la cartella offline con un server HTTP locale.
+Estrai tutto lo ZIP sul computer che usi, mantenendo insieme i file e le cartelle.
+Windows - Fai doppio clic su Avvia-offline.cmd.
+Mac - Estrai lo ZIP con Finder e fai doppio clic su Avvia-Mac.command.
+Se hai trasferito la cartella da Windows e il file ha perso i permessi,
+estrai di nuovo lo ZIP originale sul Mac. Per l'avvio serve Perl 5
+(con IO::Socket::INET e IO::Select). Se manca, installalo prima dell'uso offline.
+Se macOS chiede una conferma, verifica la provenienza del backup prima di aprirlo.
+
+Il browser si apre automaticamente. Se necessario, copia nel browser
+l'indirizzo http://127.0.0.1 con la porta indicata nella finestra di avvio.
+Lascia aperta la finestra durante la consultazione. Per terminare, chiudi la
+scheda e premi Ctrl+C nella finestra di avvio oppure chiudi la finestra.
+La copia funziona senza Internet, in SOLA CONSULTAZIONE. Nessun salvataggio
+o sincronizzazione online. Usa un browser aggiornato.
 
 CONTENUTO
 - offline/: programma compilato, formule, runtime e dati di TUTTI gli anni.

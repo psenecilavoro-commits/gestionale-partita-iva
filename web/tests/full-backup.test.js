@@ -8,7 +8,8 @@ const tables={fiscal_years:[{fiscal_year:2026},{fiscal_year:2027},{fiscal_year:2
 async function fixture(){
  const source=new JSZip();source.file('sorgenti/migration/recovery-schema.sql','CREATE TABLE example();');
  const files={'index.html':'<html><head></head></html>','engine.json.gz':'engine','runtime/pyodide.mjs':'runtime','restore-source.zip':await source.generateAsync({type:'uint8array'})};
- for(const name of ['LEGGIMI.txt','Avvia-offline.cmd','avvia-offline.ps1','ripristina-dati.py'])files['backup-support/'+name]='support-'+name;
+ for(const name of ['LEGGIMI.txt','Avvia-offline.cmd','Avvia-Mac.command','avvia-offline.ps1','ripristina-dati.py'])files['backup-support/'+name]='support-'+name;
+ files['backup-support/Avvia-Mac.command']='#!/bin/sh\r\necho test\r\n';
  const bytes=Object.fromEntries(Object.entries(files).map(([k,v])=>[k,typeof v==='string'?new TextEncoder().encode(v):v]));
  const manifest={format:1,revision:'revision',schemaDate:'2026-10-23',files:await Promise.all(Object.entries(bytes).map(async([path,value])=>({path,size:value.length,sha256:await digest(value)})))};
  return {bytes,manifest,fetchFile:async path=>path==='/backup-manifest.json'?Response.json(manifest):bytes[path.slice(1)]?new Response(bytes[path.slice(1)]):new Response('',{status:404})};
@@ -22,6 +23,10 @@ test('complete ZIP reopens with all years, original zero/null, offline applicati
  assert.match(await zip.file('offline/index.html').async('string'),/offline-config.js/);
  assert.match(await zip.file('offline/offline-config.js').async('string'),/__PIVA_OFFLINE__=true/);
  assert.ok(zip.file('ripristino/sorgenti/migration/recovery-schema.sql'));assert.ok(zip.file('Avvia-offline.cmd'));
+ const mac=zip.file('Avvia-Mac.command');
+ assert.equal(mac.unixPermissions,0o100755);
+ assert.equal(await mac.async('string'),'#!/bin/sh\necho test\n');
+ assert.equal(await zip.file('Avvia-offline.cmd').async('string'),'support-Avvia-offline.cmd');
  const manifest=JSON.parse(await zip.file('MANIFESTO.json').async('string'));
  assert.deepEqual(manifest.years,[2026,2027,2030]);assert.equal(manifest.counts.monthly_revenues,1);
  for(const [name,hash] of Object.entries(manifest.sha256))assert.equal(await digest(await zip.file(name).async('uint8array')),hash,name);
