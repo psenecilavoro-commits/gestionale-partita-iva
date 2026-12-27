@@ -1,0 +1,10 @@
+.invoice-items{border:none;margin:20px 0;padding:0;min-width:0}
+.invoice-items legend{font-weight:600;font-size:17px}
+.invoice-items section{border:1px solid #d5dfe2;border-radius:13px;margin:12px 0;padding:14px 18px}
+.invoice-items header,.item-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.invoice-items header span{font-size:14px;color:#395360;background:#e8eff1;padding:6px 12px;border-radius:10px;font-weight:600;font-variant-numeric:tabular-nums}
+.invoice-items header button{font-size:12px;padding:6px 10px}
+.item-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));align-items:end;gap:10px 14px;margin-top:8px}
+.item-fields label{min-width:0;margin:0;font-size:13px}
+.item-fields input:not([type=checkbox]),.item-fields select{width:100%;margin-bottom:0}
+@media(min-width:950px){.item-fields label:first-child{grid-column:span 2}}

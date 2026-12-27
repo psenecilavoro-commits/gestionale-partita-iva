@@ -166,10 +166,15 @@ def register(tables, year):
     adjustments = defaultdict(lambda:ZERO)
     seen = set()
     linked_vat = {}
+    batch_vat = {}
+    auto_vat = {}
     sale_docs = {str(r.get("invoice_number","")).strip().casefold() for r in tables.get("sales_vat_invoices",[]) if yr(r.get("invoice_date"))==year}
     for imp in tables.get("invoice_imports",[]):
         ids=imp.get("record_ids") or {}
-        if ids.get("asset") and ids.get("purchase"):
+        if ids.get("assets") and ids.get("purchase"):
+            batch_vat[ids["purchase"]]=dec(ids["asset_vat"])
+            auto_vat[ids["purchase"]]=dec(ids["auto_vat"])
+        if (ids.get("asset") or ids.get("assets")) and ids.get("purchase"):
             for p in purchases.values():
                 if p["id"]==ids["purchase"] and yr(p.get("registered_date"))==year:
                     linked_vat[p["id"]]=dec(p["deductible_vat"])
@@ -242,7 +247,7 @@ def register(tables, year):
         carry+=part
         repairs.append(dict(year=y,base=m["base"],amount=m["amount"],excess=excess,part=part,document=m["document"]))
     totals["carry"]=carry
-    totals["purchaseVat"]=sum(linked_vat.values(),ZERO)+sum((dec(v["deductible_vat"]) for v in vat_rows),ZERO)
+    totals["purchaseVat"]=sum((batch_vat.get(k,v) for k,v in linked_vat.items()),ZERO)+sum((dec(v["deductible_vat"]) for v in vat_rows),ZERO)
     totals["monthlyAdjustment"]=sum(adjustments.values(),ZERO)
     totals["planned"]=sum((dec(i["row"]["quota"]) for i in items if i["asset"].get("planned")),ZERO)
     replaces=set()
@@ -266,7 +271,7 @@ def register(tables, year):
                 if not decision: issues.append(label+" · verifica duplicazioni con il registro cespiti")
                 if decision!="separate": excluded.append(c["id"])
     return dict(year=year,items=items,totals=totals,issues=list(dict.fromkeys(issues)),warnings=list(dict.fromkeys(warnings)),
-                purchases=vat_rows,sales=sales,adjustments=dict(adjustments),conflicts=conflicts,excluded=excluded,repairs=repairs,replaces=sorted(replaces))
+                purchases=vat_rows,autoVat=auto_vat,sales=sales,adjustments=dict(adjustments),conflicts=conflicts,excluded=excluded,repairs=repairs,replaces=sorted(replaces))
 
 
 def ledger_lines(report):

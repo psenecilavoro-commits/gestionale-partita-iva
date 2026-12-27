@@ -29,7 +29,11 @@ def leggi_fatture_iva(client: Client, anno_id: str) -> list[dict]:
     from registri import leggi_tutti
     rows=leggi_tutti(client, TABELLA, ",".join(CAMPI), fiscal_year_id=anno_id)
     if hasattr(client,"asset_report"):
-        rows+=client.asset_report(anno_id)["purchases"]
+        report=client.asset_report(anno_id)
+        for row in rows:
+            if row["id"] in report["autoVat"]:
+                row["asset_auto_vat"]=report["autoVat"][row["id"]]
+        rows+=report["purchases"]
     return rows
 
 
@@ -101,7 +105,13 @@ def riepilogo_acquisti_iva(righe: list[dict], anno: int) -> dict[int, dict]:
         if (not importo.is_finite() or not totale.is_finite() or importo < 0
                 or totale < importo or r["category"] not in ("auto", "altro")):
             raise ValueError("Importi IVA registrati incoerenti.")
-        gruppo[r["category"]] += importo
+        if "asset_auto_vat" in r:
+            auto=D(str(r["asset_auto_vat"]))
+            if not 0<=auto<=importo: raise ValueError("IVA auto del documento non coerente.")
+            gruppo["auto"]+=auto
+            gruppo["altro"]+=importo-auto
+        else:
+            gruppo[r["category"]] += importo
         gruppo["count"] += 1
     return risultato
 
@@ -169,7 +179,7 @@ def mostra_registro_iva_acquisti(client: Client, anno: dict) -> None:
         st.info("Anno chiuso: registro fatture in sola lettura.")
         return
 
-    opzioni = {r["id"]: r for r in righe if not str(r["id"]).startswith("asset-")}
+    opzioni = {r["id"]: r for r in righe if "asset_auto_vat" not in r and not str(r["id"]).startswith("asset-")}
     opzione = st.selectbox("Registra o modifica una fattura", ["Nuova fattura", *opzioni],
                           format_func=lambda ident: (ident if ident == "Nuova fattura" else
                           f"{opzioni[ident]['supplier']} · {opzioni[ident]['invoice_number']} · "

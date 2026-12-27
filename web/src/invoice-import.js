@@ -1,3 +1,4 @@
+import {allocate,prepareBatch} from './invoice-items.js';
 // Document parsing and planning only: no writes, no remote document services.
 export const todayISO=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export function cents(value){
@@ -26,7 +27,7 @@ export function parseInvoiceXML(text,Parser=globalThis.DOMParser){
  const total=groups.reduce((n,g)=>n+cents(g.base)+cents(g.vat),0n);
  const declared=val(general,'ImportoTotaleDocumento');
  const special=all(body,'DatiCassaPrevidenziale').length>0||all(body,'ScontoMaggiorazione').length>0||all(body,'DatiBollo').length>0;
- return {source:'XML',number:val(general,'Numero'),invoiceDate:val(general,'Data'),supplier:party('CedentePrestatore'),customer:party('CessionarioCommittente'),groups,total:declared||money(total),description:all(body,'DettaglioLinee').map(r=>val(r,'Descrizione')).join(' · '),lines:all(body,'DettaglioLinee').map(r=>({description:val(r,'Descrizione'),amount:val(r,'PrezzoTotale'),rate:val(r,'AliquotaIVA'),nature:val(r,'Natura')})),special,receivedDate:'',dueDate:val(body,'DataScadenzaPagamento')};
+ return {source:'XML',number:val(general,'Numero'),invoiceDate:val(general,'Data'),supplier:party('CedentePrestatore'),customer:party('CessionarioCommittente'),groups,total:declared||money(total),description:all(body,'DettaglioLinee').map(r=>val(r,'Descrizione')).join(' · '),lines:all(body,'DettaglioLinee').map(r=>({description:val(r,'Descrizione'),quantity:val(r,'Quantita')||'1',amount:val(r,'PrezzoTotale'),rate:val(r,'AliquotaIVA'),nature:val(r,'Natura')})),special,receivedDate:'',dueDate:val(body,'DataScadenzaPagamento')};
 }
 export function pdfParty(text,heading){
  const lines=text.replace(/\r/g,'').split('\n').map(line=>line.trim());
@@ -43,6 +44,15 @@ export function pdfParty(text,heading){
  if(new Set(ids).size!==1||!block[0]||/^(P\.?IVA|C\.?F\.?|VIA\b)/i.test(block[0]))return {name:'',taxId:''};
  return {name:block[0],taxId:ids[0]};
 }
+export function textLines(text){
+ const rows=[];
+ for(const raw of text.split(/\r?\n/)){
+  const m=/^(.{2,200}?)\s+(\d{1,3})(?:[,.]0+)?\s*(?:pz|x|×)?\s+([\d.]+,\d\d)\s*€?\s+([\d.]+,\d\d)\s*€?\s+(22|10|5|4)(?:[,.]00)?\s*%$/i.exec(raw.trim());
+  if(!m)continue;
+  try{if(cents(m[3])*BigInt(m[2])===cents(m[4]))rows.push({description:m[1],quantity:m[2],amount:money(cents(m[4])),rate:m[5],nature:''});}catch{}
+ }
+ return rows;
+}
 export function parseInvoiceText(text){
  const amount='([0-9][0-9.]*,[0-9]{2})';
  const read=label=>new RegExp(label+'\\s*'+amount,'i').exec(text)?.[1]?.replace(/\./g,'').replace(',','.')||'';
@@ -52,7 +62,7 @@ export function parseInvoiceText(text){
  const groups=[];
  if(base&&vat)groups.push({rate:'22',base,vat,nature:'',payability:'I'});
  if(excluded&&cents(excluded)>0n)groups.push({rate:'0',base:excluded,vat:'0.00',nature:'N1',payability:'I'});
- return {source:'PDF / immagine',number:/\b(?:nr\.|n\.)\s*([^\s]+)/i.exec(text)?.[1]||'',invoiceDate:date?`${date[3]}-${date[2]}-${date[1]}`:'',supplier:pdfParty(text,'supplier'),customer:pdfParty(text,'customer'),groups,total,description:text.slice(0,2000),lines:[],special:false,receivedDate:received?`${received[3]}-${received[2]}-${received[1]}`:'',dueDate:''};
+ return {source:'PDF / immagine',number:/\b(?:nr\.|n\.)\s*([^\s]+)/i.exec(text)?.[1]||'',invoiceDate:date?`${date[3]}-${date[2]}-${date[1]}`:'',supplier:pdfParty(text,'supplier'),customer:pdfParty(text,'customer'),groups,total,description:text.slice(0,2000),lines:textLines(text),special:false,receivedDate:received?`${received[3]}-${received[2]}-${received[1]}`:'',dueDate:''};
 }
 export function suggestCategory(invoice,categories){
  const text=(invoice.description+' '+invoice.supplier.name).toLowerCase();
@@ -102,6 +112,7 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
   if(ordinary)destinations.push(`IVA vendite · ${d.slice(0,7)}: ${money(vat)} €`);
  }else if(options.direction==='ricevuta'){
   const asset=options.purchaseKind==='asset';
+  const batch=asset&&ordinary&&options.items?allocate(options.items,invoice.groups):null;
   const category=(tables.cost_categories||[]).find(c=>c.id===options.categoryId&&c.fiscal_year_id===economic.id);
   if(!asset&&!category)throw Error('Seleziona una categoria configurata per l’anno del pagamento.');
   if(!asset&&['pc','telefono_tablet','penale_km'].includes(category.code))throw Error('Per PC e telefono scegli «Bene da ammortizzare»; per le penali usa il modulo completo.');
@@ -111,12 +122,14 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
   const registered=validDate(options.registeredDate,today),received=validDate(options.receivedDate||d,today);
   if(received<d||registered<received)throw Error('Ricezione e registrazione devono seguire la data fattura.');
   const vatYear=fy(registered);payload.vat_year_id=vatYear.id;payload.received_date=received;payload.registered_date=registered;
-  payload.deductible_vat=Number(vatYear.fiscal_year)===2026?'0.00':money(cents(options.deductibleVat));
+  payload.deductible_vat=Number(vatYear.fiscal_year)===2026?'0.00':batch?.credit??money(cents(options.deductibleVat));
   if(cents(payload.deductible_vat)>vat)throw Error('L’IVA detraibile non può superare l’IVA indicata.');
   payload.vat_category=auto?'auto':'altro';
   if(tables.fiscal_years?.some(f=>f.asset_book?.entries?.some(a=>!a.void&&!a.planned&&a.invoice_date===d&&a.supplier?.trim().toLowerCase()===payload.subject.toLowerCase()&&a.invoice_number?.trim().toLowerCase()===payload.invoice_number.toLowerCase())))throw Error('Documento già presente in Ammortamenti.');
   if((tables.purchase_vat_invoices||[]).some(r=>r.supplier.toLowerCase().trim()===subject.name.toLowerCase().trim()&&r.invoice_number.toLowerCase().trim()===payload.invoice_number.toLowerCase()&&r.invoice_date===d))throw Error('Fattura già presente nel registro IVA acquisti.');
-  if(asset){
+  if(batch){
+   destinations.push(...prepareBatch(options.items,batch,options,tables,payload,today));
+  }else if(asset){
    const purchase=validDate(options.assetPurchaseDate||d,today),assetYear=fy(purchase);
    const description=String(options.assetDescription||'').trim().replace(/\s+/g,' ');
    if(!description||description.length>200)throw Error('Inserisci una descrizione del bene, fino a 200 caratteri.');
