@@ -70,7 +70,13 @@ def leggi_iva_vendite_ibrida(client, fatturati, anno_id):
 
     importazioni = leggi_tutti(client, "invoice_imports")
     documenti = leggi_tutti(client, "sales_vat_invoices") if importazioni else []
-    return iva_vendite_ibrida(fatturati, importazioni, documenti, anno_id)
+    amounts=iva_vendite_ibrida(fatturati, importazioni, documenti, anno_id)
+    if hasattr(client,"asset_report"):
+        for month,amount in client.asset_report(anno_id)["sales"]:
+            amounts[month]=amounts.get(month,D(0))+D(str(amount))
+        for month,amount in client.asset_report(anno_id)["adjustments"].items():
+            amounts["rettifica",month]=D(str(amount))
+    return amounts
 
 
 def calcola_saldi_mensili(fatturati,fatture,anno,*,vendite=None):
@@ -81,6 +87,7 @@ def calcola_saldi_mensili(fatturati,fatture,anno,*,vendite=None):
     for mese in range(1,13):
         gruppo=acquisti.get(mese,{})
         detraibile=gruppo.get('auto',D('0'))+gruppo.get('altro',D('0'))
+        detraibile+=vendite.get(("rettifica",mese),D(0))
         emessa=vendite.get(mese)
         if emessa is None:
             # Do not guess how much existing credit an unrecorded month consumed.

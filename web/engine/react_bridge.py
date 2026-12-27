@@ -310,6 +310,18 @@ class Query:
             if self.table in ('monthly_revenues', 'annual_cost_estimates') and self.operation == 'update' and len(matching) == 1:
                 amount_field = 'estimated_gross_amount' if self.table == 'annual_cost_estimates' else 'amount'
                 planned['filters'].append((amount_field, matching[0][amount_field]))
+            if self.table=="fiscal_years" and self.operation=="update" and len(matching)==1 and self.payload.get("status")=="closed" and int(matching[0]["fiscal_year"])>=2027:
+                fy=matching[0]
+                report=Client.asset_report(int(fy["fiscal_year"]))
+                if report["issues"]:
+                    raise ValueError("Chiusura sospesa. "+report["issues"][0])
+                book=copy.deepcopy(fy.get("asset_book") or {})
+                book["snapshot"]=[{"asset":i["asset"],"row":i["row"]} for i in report["items"] if not i["asset"].get("planned")]
+                if book["snapshot"] or fy.get("asset_book") or "asset_revision" in fy:
+                    self.payload["asset_book"]=json.loads(json.dumps(book,default=encode))
+                    planned["payload"]=copy.deepcopy(self.payload)
+                    if "asset_revision" in fy:
+                        planned["filters"].append(("asset_revision",fy["asset_revision"]))
             mutations.append(planned)
             if self.operation == 'insert':
                 incoming = self.payload if isinstance(self.payload,list) else [self.payload]
@@ -332,6 +344,13 @@ class Query:
 
 
 class Client:
+    @staticmethod
+    def asset_report(year):
+        from asset_register import register
+        if not isinstance(year,int):
+            year = next((int(r["fiscal_year"]) for r in tables.get("fiscal_years",[]) if r["id"]==year),0)
+        return register(tables,year)
+
     def table(self, name):
         return Query(name)
 
@@ -400,7 +419,9 @@ def render(request):
             clear_submitted_forms(item['children'])
     clear_submitted_forms(tree + st.sidebar.node['children'])
     keys=set(visible_keys(tree + st.sidebar.node['children']))
-    return json.dumps({'tree':tree,'sidebar':st.sidebar.node['children'],
+    asset_year=int(state.get("anno_fiscale_selezionato") or 2026)
+    report=Client.asset_report(asset_year) if asset_year>=2027 else None
+    return json.dumps({'assets':report,'tree':tree,'sidebar':st.sidebar.node['children'],
                        'inputs':{k:state[k] for k in keys if k in state},
                        'mutations':mutations, 'tables':tables}, default=encode)
 

@@ -114,6 +114,7 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
   payload.deductible_vat=Number(vatYear.fiscal_year)===2026?'0.00':money(cents(options.deductibleVat));
   if(cents(payload.deductible_vat)>vat)throw Error('L’IVA detraibile non può superare l’IVA indicata.');
   payload.vat_category=auto?'auto':'altro';
+  if(tables.fiscal_years?.some(f=>f.asset_book?.entries?.some(a=>!a.void&&!a.planned&&a.invoice_date===d&&a.supplier?.trim().toLowerCase()===payload.subject.toLowerCase()&&a.invoice_number?.trim().toLowerCase()===payload.invoice_number.toLowerCase())))throw Error('Documento già presente in Ammortamenti.');
   if((tables.purchase_vat_invoices||[]).some(r=>r.supplier.toLowerCase().trim()===subject.name.toLowerCase().trim()&&r.invoice_number.toLowerCase().trim()===payload.invoice_number.toLowerCase()&&r.invoice_date===d))throw Error('Fattura già presente nel registro IVA acquisti.');
   if(asset){
    const purchase=validDate(options.assetPurchaseDate||d,today),assetYear=fy(purchase);
@@ -131,7 +132,7 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
    if((tables.depreciable_assets||[]).some(a=>!a.is_planned&&a.purchase_date===purchase&&String(a.description).trim().toLowerCase()===description.toLowerCase()&&cents(a.gross_amount)===total))throw Error('Un bene con questa descrizione, data e importo è già registrato.');
    payload.purchase_kind='asset';payload.asset_year_id=assetYear.id;payload.asset_description=description;payload.asset_purchase_date=purchase;payload.asset_rate=rate;
    destinations.push(`Ammortamenti · ${description} · acquisto ${purchase}: costo fiscale ${money(fiscalCost)} €`);
-   destinations.push(fiscalCost<=51646n?'Deduzione integrale secondo il modello esistente.':`Coefficiente ${options.assetRate}% · quote annuali calcolate dalla scheda Ammortamenti.`);
+   destinations.push(fiscalCost<=51646n?'Verifica la deduzione integrale in Ammortamenti.':`Coefficiente ${options.assetRate}% · quote annuali calcolate dalla scheda Ammortamenti.`);
    destinations.push('L’importo non viene aggiunto al registro delle spese ordinarie.');
   }else destinations.push(`Costi${auto?' e Auto':''} · ${category.name} · ${payment.slice(0,7)}: ${money(total)} €`);
   if(Number(vatYear.fiscal_year)!==2026)destinations.push(`IVA acquisti · ${registered.slice(0,7)}: ${payload.deductible_vat} € detraibili`);

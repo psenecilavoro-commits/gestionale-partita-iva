@@ -53,6 +53,10 @@ def _leggi(client, anno_id):
     veicoli = leggi_tutti(client, "vehicles")
     impostazioni = leggi_tutti(client, "vehicle_year_settings", fiscal_year_id=anno_id)
     km = leggi_tutti(client, "vehicle_monthly", fiscal_year_id=anno_id)
+    if hasattr(client,"asset_report"):
+        excluded=set(client.asset_report(anno_id)["excluded"])
+        stime=[r for r in stime if r["id"] not in excluded]
+        spese=[r for r in spese if r["id"] not in excluded]
     return ({c["code"]: c for c in categorie},
             {s["category_id"]: s for s in stime}, spese, veicoli, impostazioni, km)
 
@@ -222,7 +226,7 @@ def totali_annui_previsionali(client, anno_id):
     tabella, incompleti, _origini = _tabella(
         categorie, stime, spese, impostazioni, km, totali_output=totali,
         aliquota_leasing=aliquota_leasing_per_spese(client, anno_id, categorie, spese))
-    if not any(r["Voce"] == "TOTALE SPESE" for r in tabella):
+    if not any(r["Voce"] == "TOTALE SPESE" for r in tabella) and not (hasattr(client,"asset_report") and client.asset_report(anno_id)["items"]):
         raise ValueError("Inserisci le stime annuali nella scheda Costi per costruire la previsione.")
     if incompleti:
         raise ValueError("Completa le quote fiscali nella scheda Costi: " + ", ".join(sorted(incompleti)) + ".")
@@ -307,6 +311,18 @@ def mostra_tabella_costi(client: Client, anno: dict) -> None:
         st.warning("Sono presenti DATI DI PROVA: non rappresentano spese reali.")
     if "MANUALE" in origini:
         st.info("Gli importi inseriti utilizzano parametri iniziali non verificati per il 2027.")
+    if hasattr(client,"asset_report"):
+        report=client.asset_report(anno["id"])
+        for warning in report["warnings"]+report["issues"]:
+            if "duplicazioni" in warning: st.warning(warning)
+        if report["items"]:
+            totals=report["totals"]
+            for row in tabella:
+                if any(row["Voce"]==categorie.get(k,{}).get("name",CONFIG[k][1]) for k in report["replaces"]):
+                    row["Voce"]+=" · vedi cespiti"
+            tabella.append({"Voce":"Cespiti · quote separate","Registrato":_euro(totals["cash"]),
+                "Totale annuo stimato":"—","IVA scorporata":"—","Costo netto":_euro(totals["charge"]),
+                "% deducibilità":"Per bene","Da dedurre":_euro(totals["quota"]+totals["bonus"])})
     st.dataframe(tabella, hide_index=True, width="stretch")
     if incompleti:
         st.caption("I totali fiscali sono sospesi per voci da verificare: " + ", ".join(sorted(incompleti)) + ".")

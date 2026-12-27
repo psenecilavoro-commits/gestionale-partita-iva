@@ -27,7 +27,10 @@ CAMPI = (
 
 def leggi_fatture_iva(client: Client, anno_id: str) -> list[dict]:
     from registri import leggi_tutti
-    return leggi_tutti(client, TABELLA, ",".join(CAMPI), fiscal_year_id=anno_id)
+    rows=leggi_tutti(client, TABELLA, ",".join(CAMPI), fiscal_year_id=anno_id)
+    if hasattr(client,"asset_report"):
+        rows+=client.asset_report(anno_id)["purchases"]
+    return rows
 
 
 def _data(valore: str | date) -> date:
@@ -166,7 +169,7 @@ def mostra_registro_iva_acquisti(client: Client, anno: dict) -> None:
         st.info("Anno chiuso: registro fatture in sola lettura.")
         return
 
-    opzioni = {r["id"]: r for r in righe}
+    opzioni = {r["id"]: r for r in righe if not str(r["id"]).startswith("asset-")}
     opzione = st.selectbox("Registra o modifica una fattura", ["Nuova fattura", *opzioni],
                           format_func=lambda ident: (ident if ident == "Nuova fattura" else
                           f"{opzioni[ident]['supplier']} · {opzioni[ident]['invoice_number']} · "

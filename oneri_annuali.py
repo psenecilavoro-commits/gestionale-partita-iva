@@ -81,7 +81,7 @@ def quote_beni(beni, anno):
         'Importo':calcola_bene(r,anno)['costo_fiscale'],
         'Quota deducibile':calcola_bene(r,anno)['quota'],
         'Origine':'Ammortamenti · previsto' if r.get('is_planned') else 'Ammortamenti'}
-        for r in beni if int(r['first_fiscal_year']) <= anno and calcola_bene(r,anno)['quota'] > 0]
+        for r in beni if not r.get('is_planned') and 2027 <= int(r['first_fiscal_year']) <= anno and calcola_bene(r,anno)['quota'] > 0]
 
 def carica_oneri(client, anno):
     crediti = leggi_tutti(client,'tax_credits')
@@ -91,7 +91,11 @@ def carica_oneri(client, anno):
     detrazioni, totale = calcola_detrazioni(crediti,int(anno['fiscal_year']))
     personali, fondo, altre = calcola_personali(deduzioni,pensioni)
     ammortamenti = quote_beni(beni,int(anno['fiscal_year']))
-    return dict(crediti=crediti,deduzioni=deduzioni,detrazioni=detrazioni,totale_detrazioni=totale,
+    report=client.asset_report(int(anno['fiscal_year'])) if hasattr(client,'asset_report') else None
+    if report:
+        from asset_register import ledger_lines
+        ammortamenti=ledger_lines(report)
+    return dict(cespiti=report,crediti=crediti,deduzioni=deduzioni,detrazioni=detrazioni,totale_detrazioni=totale,
         personali=personali,fondo=fondo,altre=altre,ammortamenti=ammortamenti,
         quota_beni=sum((r['Quota deducibile'] for r in ammortamenti),D('0')),
         fondo_presente=any(r['Categoria']=='Fondo pensione' for r in personali))

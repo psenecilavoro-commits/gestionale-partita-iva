@@ -13,6 +13,10 @@ for name,rows in tables.items():
 for name,rows in tables.items():
     if not rows:continue
     converted=[{k:(owner if k=='user_id' else v) for k,v in row.items()} for row in rows]
+    if name=='fiscal_years':
+        for row in converted:
+            row.setdefault('asset_book',{})
+            row.setdefault('asset_revision',0)
     sql.append('INSERT INTO public.'+ident(name)+' SELECT * FROM jsonb_populate_recordset(NULL::public.'+ident(name)+','+quote(json.dumps(converted,ensure_ascii=False))+"::jsonb);")
 sql+=['SET LOCAL session_replication_role = origin;','COMMIT;']
 (root/'ripristino/ripristina-dati.sql').write_text('\n'.join(sql),encoding='utf-8')

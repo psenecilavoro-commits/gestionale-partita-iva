@@ -33,7 +33,7 @@ def detrazioni_anteprima_foglio()->D:
 
 def calcola_conto_foglio(fatturato:D,iva_costi:D,costi_netti:D,costi_deducibili:D,
                          enasarco:D,contributi_ap:D,fondo:D,detrazioni:D,p:dict[str,D],
-                         altre_deduzioni:D=D("0"))->dict[str,D]:
+                         altre_deduzioni:D=D("0"),plusvalenze:D=D("0"),utile_cessione:D=D("0"))->dict[str,D]:
     """Riproduce il modello definitivo.
 
     Per il benchmark del foglio la quota INPS fissa è assunta pagata nell'anno
@@ -41,10 +41,13 @@ def calcola_conto_foglio(fatturato:D,iva_costi:D,costi_netti:D,costi_deducibili:
     base IRPEF finché non è pagata.
     """
     r=conto_previsionale(
-        fatturato=fatturato,costi_netti=costi_netti,costi_deducibili=costi_deducibili,
+        fatturato=fatturato+plusvalenze,costi_netti=costi_netti,costi_deducibili=costi_deducibili,
         enasarco_stimato=enasarco,
         contributi_irpef=contributi_ap+p["inps_fisso_foglio"],
         pensione_deducibile=fondo,detrazioni=detrazioni,p=p,altre_deduzioni=altre_deduzioni)
+    for k in ("netto","netto_no_costi"):
+        r[k]+=utile_cessione-plusvalenze
+        r[k+"_mese"]=r[k]/12
     return {
       "B1":fatturato,
       "B5":fatturato*D("0.22"),
@@ -110,13 +113,19 @@ def valori_conto_corrente(client:Client,anno:dict,contributi_ap:D,fondo:D)->dict
     iva, netto, ded = costi["iva"], costi["netto"], costi["deducibile"]
     from oneri_annuali import carica_oneri
     oneri = carica_oneri(client, anno)
-    netto += oneri["quota_beni"]
+    report = oneri.get("cespiti")
+    totals = report["totals"] if report else {}
+    netto += totals.get("charge",oneri["quota_beni"]) + max(-totals.get("result",0),0)
+    gain = sum((max(D(0),D(str(i["row"]["gain"]))) for i in report["items"] if not i["asset"].get("planned")),D(0)) if report else D(0)
     ded += oneri["quota_beni"]
     fondo = oneri["fondo"]
-    return calcola_conto_foglio(
+    values = calcola_conto_foglio(
         fatturato,iva,netto,ded,enasarco,contributi_ap,fondo,
-        oneri["totale_detrazioni"],p,oneri["altre"]
+        oneri["totale_detrazioni"],p,oneri["altre"],gain,max(totals.get("result",0),0)
     )
+    if report:
+        values["B6"]+=totals["saleVat"]-totals["purchaseVat"]-totals["monthlyAdjustment"]
+    return values
 
 
 def mostra_contributi_ap_previsionali(client, anno):

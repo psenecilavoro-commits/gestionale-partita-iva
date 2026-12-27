@@ -29,6 +29,7 @@ function table(ws,records){
   keys.forEach((key,i)=>{ws.getColumn(i+1).width=Math.max(ws.getColumn(i+1).width||0,Math.min(42,Math.max(20,key.length+3)));});
   ws.addRow([]);
 }
+import {addAssetSheets} from './asset-export.js';
 export function createBackupWorkbook({year,tables,views,exportedAt=new Date()}){
   const fy=(tables.fiscal_years||[]).find(r=>Number(r.fiscal_year)===Number(year));
   if(!fy)throw Error('Anno fiscale non disponibile per il backup.');
@@ -47,7 +48,11 @@ export function createBackupWorkbook({year,tables,views,exportedAt=new Date()}){
   }}
   for(const name of BACKUP_PAGES){
     if(!views[name]?.tree||views[name].mutations?.length)throw Error('Prospetto di backup non valido.');
-    const ws=workbook.addWorksheet(name);styleSheet(ws);heading(ws,`${name} · ${year}`);ws.addRow([]);visit(ws,views[name].tree);
+    const ws=workbook.addWorksheet(name);styleSheet(ws);heading(ws,`${name} · ${year}`);ws.addRow([]);if(name==='Ammortamenti'&&views[name].assets){
+      const report=views[name].assets;
+      ws.addRow(['Quota deducibile',Number(report.totals.quota)]);
+      addAssetSheets(workbook,report,tables.company_profiles?.[0]?.data,fy.status==='closed');
+    }else visit(ws,views[name].tree);
   }
   let indexNumber=0;
   for(const [name,records] of Object.entries(tables)){
@@ -55,8 +60,13 @@ export function createBackupWorkbook({year,tables,views,exportedAt=new Date()}){
     const sheetName=`Dati ${String(++indexNumber).padStart(2,'0')}`;
     info.addRow([sheetName,name,records.length]);
     const ws=workbook.addWorksheet(sheetName);styleSheet(ws);heading(ws,name);ws.addRow([]);
-    const keys=[...new Set(records.flatMap(r=>Object.keys(r)))];ws.addRow(keys);
-    for(const r of records)ws.addRow(keys.map(k=>r[k]===null||r[k]===undefined?null:typeof r[k]==='object'?JSON.stringify(r[k]):r[k]));
+    const rows=records.map(record=>{
+      if(!record.asset_book)return record;
+      const parts=JSON.stringify(record.asset_book).match(/[\s\S]{1,30000}/gu)||[];
+      return parts.length<2?record:{...record,asset_book:parts[0],...Object.fromEntries(parts.slice(1).map((part,i)=>['asset_book_'+(i+2),part]))};
+    });
+    const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];ws.addRow(keys);
+    for(const r of rows)ws.addRow(keys.map(k=>r[k]===null||r[k]===undefined?null:typeof r[k]==='object'?JSON.stringify(r[k]):r[k]));
     keys.forEach((key,i)=>ws.getColumn(i+1).width=Math.min(45,Math.max(20,key.length+2)));
   }
   info.getColumn(1).width=88;info.getColumn(2).width=40;info.getColumn(3).width=20;

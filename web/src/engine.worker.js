@@ -21,7 +21,7 @@ self.onmessage=({data})=>{queue=queue.then(async()=>{
     if(!initialization)initialization=init().catch(error=>{initialization=null;throw error;});
     await initialization;
     runtime.globals.set('request_json',JSON.stringify(data.request));
-    const code=data.request.operation==='clear_session'?'json.dumps(react_bridge.clear_session())':data.request.operation==='inspect_document'?'json.dumps(react_bridge.inspect_document(json.loads(request_json)))':'react_bridge.render(json.loads(request_json))';
+    const code=data.request.operation==='check_assets'?"json.dumps(__import__('asset_register').register(json.loads(request_json)['tables'],json.loads(request_json)['year']),default=react_bridge.encode)":data.request.operation==='clear_session'?'json.dumps(react_bridge.clear_session())':data.request.operation==='inspect_document'?'json.dumps(react_bridge.inspect_document(json.loads(request_json)))':'react_bridge.render(json.loads(request_json))';
     const result=runtime.runPython(code);
     self.postMessage({id:data.id,result:JSON.parse(result)});
   }catch(error){self.postMessage({id:data.id,error:String(error)});}
