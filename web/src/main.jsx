@@ -466,7 +466,7 @@ function App(){
     if(!data||ticket!==epoch.current)throw Error('Salvataggio da verificare: aggiorna prima di riprovare.');
     await load();await run(null);
   }
-  const importInvoice=payload=>invoiceAction(payload.purchase_kind==='batch'?'piva_import_items':'piva_import_invoice',{p:payload});
+  const importInvoice=payload=>invoiceAction(payload.purchase_kind==='prior_expense'?'piva_import_prior_purchase':payload.purchase_kind==='batch'?'piva_import_items':'piva_import_invoice',{p:payload});
   const receiveInvoice=(id,date)=>invoiceAction('piva_receive_invoice',{invoice_id:id,received_on:date});
   const inspectInvoice=request=>new Promise((resolve,reject)=>{const id=++seq.current;pending.current.set(id,{resolve,reject});worker.current.postMessage({id,request});});
   let vatPreview=null;

@@ -69,6 +69,9 @@ export function suggestCategory(invoice,categories){
  const hints=[['rate_auto',/leasing|canone di locazione|volkswagen bank/],['carburante',/carburante|benzina|gasolio/],['autostrada',/autostrada|pedaggio|telepass/],['manutenzione_auto',/officina|manutenzione auto/],['commercialista',/commercialista|consulenza contabile/],['assicurazione',/assicuraz/],['bollo',/bollo auto/],['gestionale',/gestionale/]];
  return categories.find(c=>hints.some(([code,re])=>c.code===code&&re.test(text)))?.id||'';
 }
+export function priorPurchase(invoice,options){
+ return options.direction==='ricevuta'&&options.purchaseKind!=='asset'&&Number(options.paymentDate?.slice(0,4))>Number(invoice?.invoiceDate?.slice(0,4));
+}
 export function planInvoice(invoice,options,tables,today=todayISO()){
  const d=validDate(invoice.invoiceDate,today);
  const waiting=options.direction==='emessa'&&options.pendingReceipt===true;
@@ -86,8 +89,9 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
   base+=b;vat+=v;
  }
  const total=cents(invoice.total);if(total!==base+vat||total<=0n)throw Error('Il totale deve coincidere con imponibili più IVA. Controlla eventuali trattenute o spese particolari.');
- const fy=date=>{const matches=(tables.fiscal_years||[]).filter(f=>Number(f.fiscal_year)===Number(date.slice(0,4)));if(matches.length!==1)throw Error(`Crea prima l’anno fiscale ${date.slice(0,4)} dalle altre schede.`);if(matches[0].status!=='open')throw Error(`L’anno ${date.slice(0,4)} è chiuso: nessuna registrazione consentita.`);return matches[0];};
- const economic=payment?fy(payment):null,documentYear=fy(d);
+ const prior=priorPurchase(invoice,options);
+ const fy=(date,reference=false)=>{const matches=(tables.fiscal_years||[]).filter(f=>Number(f.fiscal_year)===Number(date.slice(0,4)));if(matches.length!==1)throw Error(`Crea prima l’anno fiscale ${date.slice(0,4)} dalle altre schede.`);if(!reference&&matches[0].status!=='open')throw Error(`L’anno ${date.slice(0,4)} è chiuso: nessuna registrazione consentita.`);return matches[0];};
+ const economic=payment?fy(payment):null,documentYear=fy(d,prior);
  const subject=options.direction==='emessa'?invoice.customer:invoice.supplier;
  if(!subject.name.trim()||subject.name.length>200)throw Error('Completa la denominazione del soggetto.');
  const key=[options.direction,subject.taxId||subject.name.toLowerCase().trim(),invoice.number.toLowerCase().trim(),d].join('|');
@@ -122,6 +126,20 @@ export function planInvoice(invoice,options,tables,today=todayISO()){
   const registered=validDate(options.registeredDate,today),received=validDate(options.receivedDate||d,today);
   if(received<d||registered<received)throw Error('Ricezione e registrazione devono seguire la data fattura.');
   const vatYear=fy(registered);payload.vat_year_id=vatYear.id;payload.received_date=received;payload.registered_date=registered;
+  if(prior){
+   if(!options.receivedDate)throw Error('Indica la data effettiva di ricezione della fattura.');
+   if(registered.startsWith('2026-')&&cents(options.deductibleVat)>0n)throw Error('Nel 2026 l’IVA detraibile è zero.');
+   if(!String(options.deductibleVat??'').trim())throw Error('Inserisci l’IVA detraibile verificata, anche se pari a 0.');
+   const amount=cents(options.deductibleVat);
+   if(amount>vat)throw Error('L’IVA detraibile supera l’IVA del documento.');
+   const adjustment=cents(options.annualAdjustment||'0');
+   if(adjustment&&(d.slice(0,4)!=='2026'||registered.slice(0,4)!=='2027'||amount+adjustment>vat))throw Error('Controlla la rettifica di passaggio al 2027 e il totale dell’IVA.');
+   payload.purchase_kind='prior_expense';
+   payload.annual_adjustment=money(adjustment);
+   payload.vat_confirmed=options.vatConfirmed===true;
+   destinations.push('Emissione '+d+(documentYear.status==='closed'?' · solo riferimento, nessuna modifica al '+d.slice(0,4):''));
+   if(adjustment)destinations.push('Rettifica IVA annuale separata · '+money(adjustment)+' € esclusi dal saldo mensile');
+  }
   payload.deductible_vat=Number(vatYear.fiscal_year)===2026?'0.00':batch?.credit??money(cents(options.deductibleVat));
   if(cents(payload.deductible_vat)>vat)throw Error('L’IVA detraibile non può superare l’IVA indicata.');
   payload.vat_category=auto?'auto':'altro';

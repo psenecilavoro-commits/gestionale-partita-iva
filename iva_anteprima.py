@@ -116,6 +116,13 @@ def mostra_riepilogo_iva(client: Client, anno: dict) -> None:
     st.subheader("Riepilogo IVA mensile")
     try:
         fatturati = leggi_fatturato(client, anno["id"])
+        from registri import leggi_tutti
+        rettifiche = [
+            {"Fattura": i["invoice_number"], "Fornitore": i["subject"],
+             "Rettifica annuale": euro(D(str(i["record_ids"]["annual_adjustment"])))}
+            for i in leggi_tutti(client, "invoice_imports", vat_year_id=anno["id"])
+            if D(str((i.get("record_ids") or {}).get("annual_adjustment",0)))>0
+        ]
         vendite = leggi_iva_vendite_ibrida(client, fatturati, anno["id"])
         saldi = calcola_saldi_mensili(
             fatturati, leggi_fatture_iva(client, anno["id"]),
@@ -136,3 +143,6 @@ def mostra_riepilogo_iva(client: Client, anno: dict) -> None:
         "Credito da riportare": valore(saldi[mese]["credito"]),
     } for mese, nome in enumerate(MESI, 1)], hide_index=True, width="stretch", height="content")
     st.caption("Il saldo IVA è già sottratto dal netto nella tabella sopra. L’accantonamento per imposte e contributi si registra separatamente.")
+    if rettifiche:
+        st.subheader("Rettifiche IVA annuali · escluse dal saldo mensile")
+        st.dataframe(rettifiche, hide_index=True, width="stretch")
